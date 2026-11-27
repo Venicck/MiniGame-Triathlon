@@ -2,7 +2,7 @@ import javax.swing.*;
 import java.awt.*;
 
 class Main extends JFrame {
-    public LabelFrame(){
+    public Main(){
       this.setSize(300,280);
       this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
       
@@ -25,6 +25,6 @@ class Main extends JFrame {
     }
 
     public static void main(String argv[]) {
-      new LabelFrame();
+      new Main();
    }
 }
