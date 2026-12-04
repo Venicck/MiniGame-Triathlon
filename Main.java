@@ -1,9 +1,63 @@
 import javax.swing.*;
 import java.awt.*;
 
+class MultiController implements actionListener {
+  private ScoreObservable so;
+  private GamePanel gp;
+  public MultiController(ScoreObservable so, GamePanel gp) {
+    this.so = so;
+    this.gp = gp;
+  }
+  public void actionPerformed(ActionEvent e) {
+    int score = so.getScore();
+    score += 10;
+    so.setScore(score);
+    gp.repaintScore(score);
+  }
+
+}
+
+class ScoreObservable extends Observable {
+  private int score;
+  public void setScore(int score) {
+    this.score = score;
+    setChanged();
+    notifyObservers(score);
+  }
+  public int getScore() {
+    return score;
+  }
+}
+
+class LabelObserver implements Observer {
+  private JLabel label;
+  public LabelObserver(JLabel label) {
+    this.label = label;
+  }
+  public void update(Observable o, Object arg) {
+    if (o instanceof ScoreObservable) {
+      int score = ((ScoreObservable)o).getScore();
+      label.setText("このゲームのスコア: " + score);
+    }
+  }
+}
+
+class GamePanel extends JPanel {
+  private ScoreObservable so;
+  public void paintComponent(Graphics g) {
+    super.paintComponent(g);
+    g.setColor(Color.BLUE);
+    g.fillRect(0, 0, getWidth(), getHeight());
+  }
+  public void repaintScore(int score) {
+    so.setScore(score);
+  }
+}
+
 class Main extends JFrame {
+  public int total_score;
     public Main(){
-      this.setSize(300,280);
+      this.setSize(800,800);
       this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
       
       // JLabel l = new JLabel("JLabel", JLabel.CENTER);
@@ -28,3 +82,4 @@ class Main extends JFrame {
       new Main();
    }
 }
+
