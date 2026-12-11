@@ -1,19 +1,29 @@
 import javax.swing.*;
 import java.awt.*;
+import java.util.Map;
+import java.util.HashMap;
+import java.awt.event.KeyEvent;
+import java.awt.event.KeyListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.function.Consumer;
 
 //ミニゲームの親クラス（入力の受け皿および共通UIとして機能）
 //各ミニゲームはこのクラスを継承して作ればよい
-public abstract class AbstractMiniGame extends JPanel {
+public abstract class AbstractMiniGame extends JPanel implements KeyListener {
     protected GameSessionModel sessionModel;
     private JLabel timerLabel;
     private JLabel scoreLabel;
     private Consumer<GameResult> onFinishCallback;
+    private boolean isPaused;
+    record KeyAction(Runnable onDown, Runnable onHold, Runnable onUp) {};
+    private Map<Integer, KeyAction> keyMappings; // keyCode -> KeyAction
+    private Timer frameTimer;
 
     public AbstractMiniGame(GameSessionModel sessionModel) {
+        this.isPaused = false;
         this.sessionModel = sessionModel;
+        this.keyMappings = new HashMap<>();
         setLayout(new BorderLayout());
 
         //上部に共通のステータスバー（残り時間・現在の総スコア）を表示
@@ -42,6 +52,9 @@ public abstract class AbstractMiniGame extends JPanel {
         };
         addMouseListener(adapter);
         addMouseMotionListener(adapter);
+        addKeyListener(this);
+        frameTimer = new Timer(16, e -> onFrameUpdate(e)); // 約60FPSで更新
+        frameTimer.start();
     }
 
     //Controllerから終了時のコールバックを受け取る
@@ -66,6 +79,45 @@ public abstract class AbstractMiniGame extends JPanel {
         scoreLabel.setText("総スコア" + sessionModel.getTotalScore());
     }
 
+    // キー入力のマッピングを追加するメソッド
+    protected void addKeyMapping(int keyCode, short eventType, Runnable action) { // eventType: 0 = 単押し、 1 = 長押し
+        KeyAction existingAction = keyMappings.get(keyCode);
+        if (existingAction == null) {
+            existingAction = new KeyAction(null, null, null);
+        }
+        switch (eventType) {
+            case 0: // 単押し
+                existingAction = new KeyAction(action, existingAction.onHold, existingAction.onUp);
+                break;
+            case 1: // 長押し
+                existingAction = new KeyAction(existingAction.onDown, action, existingAction.onUp);
+                break;
+            case 2: // 離したとき
+                existingAction = new KeyAction(existingAction.onDown, existingAction.onHold, action);
+                break;
+            default:
+                break;
+        }
+        keyMappings.remove(keyCode);
+        keyMappings.put(keyCode, existingAction); // 削除してから新しいマッピングを追加
+    }
+    // キー入力のマッピングを削除するメソッド
+    protected void removeKeyMapping(int keyCode) {
+        keyMappings.remove(keyCode);
+    }
+
+    // キー入力イベントの処理
+    @Override
+    public void keyPressed(KeyEvent e) {}
+    @Override
+    public void keyReleased(KeyEvent e) {}
+    @Override
+    public void keyTyped(KeyEvent e) {}
+
+    public void onFrameUpdate(java.awt.event.ActionEvent e) {
+        // ここやれ！！長押しの処理
+    }
+
     //子クラスで必ず実装するルール定義
     public abstract int getTimeLimitSeconds();  //そのゲームの制限時間
     public abstract void onGameStart();  //ゲーム開始時の初期化処理
@@ -78,6 +130,16 @@ public abstract class AbstractMiniGame extends JPanel {
     */
     public GameResult onTimeUp() {
         return GameResult.PROCEED;
+    }
+
+    public void TogglePause() { // ポーズ画面の表示切り替え
+        isPaused = !isPaused;
+        if (isPaused) {
+            // ポーズ画面を表示する処理
+        } else {
+            // ポーズ画面を閉じる処理
+            // ここでは特に何もしない（ダイアログが閉じられるだけ）
+        }
     }
 
     //子クラスが必要なものだけオーバーライドする入力フック
