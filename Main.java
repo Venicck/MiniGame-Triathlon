@@ -6,7 +6,7 @@ public class Main {
         SwingUtilities.invokeLater(() -> {
             GameSessionModel model = new GameSessionModel();
             MainFrame frame = new MainFrame();
-            new GameFlowController(model, frame);
+            new GameFlowModel(model, frame);
             frame.setVisible(true);
         });
     }

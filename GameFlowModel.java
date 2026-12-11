@@ -2,8 +2,8 @@ import javax.swing.*;
 import java.util.List;
 
 //画面遷移とタイマー制御を担うクラス
-//全体Controllerとして機能する
-public class GameFlowController {
+//全体モデルとして機能する
+public class GameFlowModel {
     //削除
     //private static final int GAME_DURATION_SECONDS = 30; //1ゲームあたりの制限時間
 
@@ -16,7 +16,7 @@ public class GameFlowController {
     private int remainingSeconds = 0; // = GAME_DURATION_SECONDS; ゲーム別管理にしたので削除
     private Timer countdownTimer;
 
-    public GameFlowController(GameSessionModel sessionModel, MainFrame mainFrame) {
+    public GameFlowModel(GameSessionModel sessionModel, MainFrame mainFrame) {
         this.sessionModel = sessionModel;
         this.mainFrame = mainFrame;
 
