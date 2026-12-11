@@ -32,7 +32,7 @@ public class TargetGame extends AbstractMiniGame {
 
     @Override
     public int getTimeLimitSeconds() {
-        return 20; // このゲームの制限時間は20秒
+        return 30; // このゲームの制限時間は30秒
     }
 
     // ゲーム開始時の処理
