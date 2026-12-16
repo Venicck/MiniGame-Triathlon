@@ -153,4 +153,3 @@ public class TargetGame extends AbstractMiniGame {
         // 必要に応じてカーソル位置の表示などを追加できる
     }
 }
-
