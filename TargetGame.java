@@ -6,7 +6,7 @@ import java.util.Random;
 public class TargetGame extends AbstractMiniGame {
 
     // ゲームの設定
-    private static final int TARGET_COUNT = 30;
+    private static final int TARGET_COUNT = 20;
     private static final int TARGET_STAGE_SCORE = TARGET_COUNT * 100;
 
     // 的の情報
