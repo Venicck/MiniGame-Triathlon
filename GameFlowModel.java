@@ -59,6 +59,7 @@ public class GameFlowModel {
         currentGame.onGameStart();
 
         mainFrame.showScreen("GAME_" + currentGameIndex);
+        SwingUtilities.invokeLater(currentGame::requestFocusInWindow);
         countdownTimer.start();
     }
 

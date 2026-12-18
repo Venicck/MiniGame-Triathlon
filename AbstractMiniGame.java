@@ -99,11 +99,93 @@ public abstract class AbstractMiniGame extends JPanel implements KeyListener, Fo
     private Set<Integer> pressingKeys;
     private Timer frameTimer;
 
+    /* キーバインド用のメソッド */
+    protected void addKeyMapping(int keyCode, int eventType, Runnable action) { // eventType: 0 = 押したとき、 1 = 長押し、 2 = 離したとき
+        KeyAction existingAction = keyMappings.get(keyCode);
+        if (existingAction == null) {
+            existingAction = new KeyAction(null, null, null);
+        }
+        switch (eventType) {
+            case 0: // 単押し
+                existingAction = new KeyAction(action, existingAction.onHold, existingAction.onUp);
+                break;
+            case 1: // 長押し
+                existingAction = new KeyAction(existingAction.onDown, action, existingAction.onUp);
+                break;
+            case 2: // 離したとき
+                existingAction = new KeyAction(existingAction.onDown, existingAction.onHold, action);
+                break;
+            default:
+                throw new IllegalArgumentException("Unknown key event type: " + eventType);
+        }
+        keyMappings.remove(keyCode);
+        keyMappings.put(keyCode, existingAction); // 削除してから新しいマッピングを追加
+    }
+
+    protected void removeKeyMapping(int keyCode) {
+        KeyAction action = keyMappings.remove(keyCode);
+        if (pressingKeys.remove(keyCode) && action != null && action.onUp() != null) {
+            action.onUp().run();
+        }
+    }
+
+    /* キー入力イベントの処理 */
+    @Override
+    public void keyPressed(KeyEvent e) {
+        int k = e.getKeyCode();
+        if (!pressingKeys.add(k)) {
+            return;
+        }
+        KeyAction action = keyMappings.get(k);
+        if (action != null && action.onDown() != null) {
+            action.onDown().run();
+        }
+    }
+    @Override
+    public void keyReleased(KeyEvent e) {
+        int k = e.getKeyCode();
+        boolean wasPressed = pressingKeys.remove(k);
+        KeyAction action = keyMappings.get(k);
+        if (wasPressed && action != null && action.onUp() != null) {
+            action.onUp().run();
+        }
+    }
+    @Override
+    public void keyTyped(KeyEvent e) {}
+
+    @Override
+    public void focusGained(FocusEvent e) {}
+
+    @Override
+    public void focusLost(FocusEvent e) {
+        Set<Integer> releasedKeys = new HashSet<>(pressingKeys);
+        pressingKeys.clear();
+        for (Integer key : releasedKeys) {
+            KeyAction action = keyMappings.get(key);
+            if (action != null && action.onUp() != null) {
+                action.onUp().run();
+            }
+        }
+    }
+
+    // 長押し用処理
+    public void onFrameUpdate(java.awt.event.ActionEvent e) {
+        for (Integer k : pressingKeys) {
+            KeyAction action = keyMappings.get(k);
+            if (action != null && action.onHold() != null) {
+                action.onHold().run();
+            }
+        }
+    }
+
+    // テスト用関数
+
+
     public AbstractMiniGame(GameSessionModel sessionModel) {
-        this.isPaused = false;
         this.sessionModel = sessionModel;
         this.keyMappings = new HashMap<>();
         this.pressingKeys = new HashSet<>();
+        setFocusable(true);
         setLayout(new BorderLayout());
 
         //上部に共通のステータスバー（残り時間・現在の総スコア）を表示
@@ -134,6 +216,7 @@ public abstract class AbstractMiniGame extends JPanel implements KeyListener, Fo
         addMouseMotionListener(adapter);
         addKeyListener(this);
         addFocusListener(this);
+
         frameTimer = new Timer(16, e -> onFrameUpdate(e)); // 約60FPSで更新
         frameTimer.start();
     }
@@ -158,72 +241,6 @@ public abstract class AbstractMiniGame extends JPanel implements KeyListener, Fo
     //スコア表示の更新
     protected void refreshScoreDisplay() {
         scoreLabel.setText("総スコア" + sessionModel.getTotalScore());
-    }
-
-    /* キーバインド用のメソッド */
-    protected void addKeyMapping(int keyCode, short eventType, Runnable action) { // eventType: 0 = 単押し、 1 = 長押し
-        KeyAction existingAction = keyMappings.get(keyCode);
-        if (existingAction == null) {
-            existingAction = new KeyAction(null, null, null);
-        }
-        switch (eventType) {
-            case 0: // 単押し
-                existingAction = new KeyAction(action, existingAction.onHold, existingAction.onUp);
-                break;
-            case 1: // 長押し
-                existingAction = new KeyAction(existingAction.onDown, action, existingAction.onUp);
-                break;
-            case 2: // 離したとき
-                existingAction = new KeyAction(existingAction.onDown, existingAction.onHold, action);
-                break;
-            default:
-                break;
-        }
-        keyMappings.remove(keyCode);
-        keyMappings.put(keyCode, existingAction); // 削除してから新しいマッピングを追加
-    }
-
-    protected void removeKeyMapping(int keyCode) {
-        keyMappings.remove(keyCode);
-    }
-
-    /* キー入力イベントの処理 */
-    @Override
-    public void keyPressed(KeyEvent e) {
-        int k = e.getKeyCode();
-        if (keyMappings.containsKey(k)) {
-            keyMappings.get(k).onDown().run();
-        }
-        pressingKeys.add(k);
-    }
-    @Override
-    public void keyReleased(KeyEvent e) {
-        int k = e.getKeyCode();
-        if (keyMappings.containsKey(k)) {
-            keyMappings.get(k).onHold().run();
-        }
-        pressingKeys.remove(k);
-    }
-    @Override
-    public void keyTyped(KeyEvent e) {}
-
-    @Override
-    public void focusGained(FocusEvent e) {}
-
-    @Override
-    public void focusLost(FocusEvent e) {
-        pressingKeys.clear();
-    }
-
-    // 長押し用処理
-    public void onFrameUpdate(java.awt.event.ActionEvent e) {
-        for (Integer k : pressingKeys) {
-            if (keyMappings.containsKey(k)) {
-                if (keyMappings.get(k).onHold() != null) {
-                    keyMappings.get(k).onHold().run();
-                }
-            }
-        }
     }
 
     //子クラスで必ず実装するルール定義
