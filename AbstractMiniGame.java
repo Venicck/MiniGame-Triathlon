@@ -12,9 +12,81 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.function.Consumer;
 
+
+
 //ミニゲームの親クラス（入力の受け皿および共通UIとして機能）
 //各ミニゲームはこのクラスを継承して作ればよい
 public abstract class AbstractMiniGame extends JPanel implements KeyListener, FocusListener {
+    // 座標クラス
+    public class Vector2 {
+        public int x;
+        public int y;
+
+        public Vector2(int x, int y) {
+            this.x = x;
+            this.y = y;
+        }
+
+        public Vector2() {
+            this(0, 0);
+        }
+
+        public Vector2 set(int x, int y) {
+            this.x = x;
+            this.y = y;
+            return this;
+        }
+
+        public Vector2 add(int dx, int dy) {
+            this.x += dx;
+            this.y += dy;
+            return this;
+        }
+
+        public Vector2 sub(int dx, int dy) {
+            this.x -= dx;
+            this.y -= dy;
+            return this;
+        }
+
+        public Vector2 scale(int s) {
+            this.x = (int)((double)this.x * s);
+            this.y = (int)((double)this.y * s);
+            return this;
+        }
+
+        public Vector2 scale(double s) {
+            this.x = (int)((double)this.x * s);
+            this.y = (int)((double)this.y * s);
+            return this;
+        }
+
+        public double length() {
+            return Math.hypot((double)x, (double)y);
+        }
+
+        public Vector2 normalize() {
+            double len = length();
+            if (len != 0) {
+                this.x = (int)((double)this.x / len);
+                this.y = (int)((double)this.y / len);
+            }
+            return this;
+        }
+        public double distance(Vector2 other) {
+            return Math.hypot((double)(x - other.x), (double)(y - other.y));
+        }
+
+        public Vector2 copy() {
+            return new Vector2(this.x, this.y);
+        }
+
+        @Override
+        public String toString() {
+            return String.format("(%.2f, %.2f)", x, y);
+        }
+    }
+
     protected GameSessionModel sessionModel;
     private JLabel timerLabel;
     private JLabel scoreLabel;
